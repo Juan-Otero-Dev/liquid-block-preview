@@ -1,5 +1,5 @@
 // A small subset of Shopify's Liquid, enough to preview a theme section without a store.
-// Output ({{ value | filter }}) and the common filters. Tags come next.
+// Output ({{ value | filter }}), the common filters, and the tags if, unless, for, assign and comment.
 // It never runs JavaScript from the template, so a pasted section cannot do anything but print text.
 
 export class LiquidError extends Error {}
@@ -25,11 +25,41 @@ function tokenize(source) {
   return tokens;
 }
 
+// Turn the flat token list into a tree. Block tags collect their children until their end tag.
+const BLOCKS = { if: 'endif', unless: 'endunless', for: 'endfor', comment: 'endcomment' };
+const BRANCHES = new Set(['elsif', 'else']);
+
 function parse(tokens) {
-  for (const t of tokens) {
-    if (t.type === 'tag') throw new LiquidError(`Tags are not supported yet: "${t.value.split(/\s+/, 1)[0]}"`);
+  let i = 0;
+  function nodes(until) {
+    const out = [];
+    while (i < tokens.length) {
+      const t = tokens[i];
+      if (t.type === 'text') { out.push(t); i++; continue; }
+      if (t.type === 'out') { out.push(t); i++; continue; }
+      const [name] = t.value.split(/\s+/, 1);
+      if (until.has(name)) return out;
+      i++;
+      if (name === 'assign') { out.push({ type: 'assign', value: t.value.slice(6).trim() }); continue; }
+      if (!BLOCKS[name]) throw new LiquidError(`Unknown tag "${name}"`);
+      out.push(block(name, t.value.slice(name.length).trim()));
+    }
+    if (until.size) throw new LiquidError(`Missing {% ${[...until].find((u) => u.startsWith('end'))} %}`);
+    return out;
   }
-  return tokens;
+  function block(name, args) {
+    const end = BLOCKS[name];
+    if (name === 'comment') { nodes(new Set([end])); i++; return { type: 'text', value: '' }; }
+    const branches = [{ args, body: nodes(new Set([end, ...BRANCHES])) }];
+    while (tokens[i] && !tokens[i].value.startsWith(end)) {
+      const [branch] = tokens[i].value.split(/\s+/, 1);
+      i++;
+      branches.push({ branch, args: tokens[i - 1].value.slice(branch.length).trim(), body: nodes(new Set([end, ...BRANCHES])) });
+    }
+    i++;
+    return { type: name, branches };
+  }
+  return nodes(new Set());
 }
 
 // Values: literals, and dotted paths into the data ("product.title", "product.images.size")
@@ -101,6 +131,28 @@ function evaluate(expr, scope) {
   return result;
 }
 
+function truthy(v) { return v !== null && v !== undefined && v !== false; }
+
+function condition(expr, scope) {
+  // Liquid has no brackets; "or" and "and" are read from the right
+  const ors = splitOutside(expr, ' or ');
+  if (ors.length > 1) return ors.some((part) => condition(part, scope));
+  const ands = splitOutside(expr, ' and ');
+  if (ands.length > 1) return ands.every((part) => condition(part, scope));
+  const m = expr.match(/^(.+?)\s*(==|!=|>=|<=|>|<|\bcontains\b)\s*(.+)$/);
+  if (!m) return truthy(value(expr, scope));
+  const [a, b] = [value(m[1], scope), value(m[3], scope)];
+  switch (m[2]) {
+    case '==': return a === b;
+    case '!=': return a !== b;
+    case '>': return a > b;
+    case '<': return a < b;
+    case '>=': return a >= b;
+    case '<=': return a <= b;
+    default: return a != null && (Array.isArray(a) || typeof a === 'string') && a.includes(b);
+  }
+}
+
 function show(v) {
   if (v == null) return '';
   if (Array.isArray(v)) return v.join('');
@@ -108,7 +160,32 @@ function show(v) {
 }
 
 function run(nodes, scope) {
-  return nodes.map((n) => (n.type === 'text' ? n.value : show(evaluate(n.value, scope)))).join('');
+  let out = '';
+  for (const n of nodes) {
+    if (n.type === 'text') out += n.value;
+    else if (n.type === 'out') out += show(evaluate(n.value, scope));
+    else if (n.type === 'assign') {
+      const [name, ...rest] = n.value.split('=');
+      scope[name.trim()] = evaluate(rest.join('='), scope);
+    } else if (n.type === 'if' || n.type === 'unless') {
+      const flip = n.type === 'unless';
+      const hit = n.branches.find((b) => b.branch === 'else' || condition(b.args, scope) !== flip);
+      if (hit) out += run(hit.body, scope);
+    } else if (n.type === 'for') out += loop(n, scope);
+  }
+  return out;
+}
+
+function loop(node, scope) {
+  const [main, otherwise] = node.branches;
+  const m = main.args.match(/^(\w+)\s+in\s+(\S+)(?:\s+limit:\s*(\d+))?$/);
+  if (!m) throw new LiquidError(`Cannot read "for ${main.args}"`);
+  const items = (value(m[2], scope) ?? []).slice(0, m[3] ? Number(m[3]) : undefined);
+  if (!items.length) return otherwise ? run(otherwise.body, scope) : '';
+  return items.map((item, index) => run(main.body, {
+    ...scope, [m[1]]: item,
+    forloop: { index: index + 1, index0: index, first: index === 0, last: index === items.length - 1, length: items.length },
+  })).join('');
 }
 
 export function render(template, data = {}) {
