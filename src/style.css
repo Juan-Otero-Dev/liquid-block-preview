@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1d1d1f; background: #f5f5f7; }
+header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #e3e3e6; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 4px 0 0; color: #555; }
+main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr); gap: 16px; padding: 16px 24px; }
+section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+h2 { margin: 0; font-size: 16px; }
+label { font-weight: 600; font-size: 13px; }
+textarea { width: 100%; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 10px; border: 1px solid #c9c9ce; border-radius: 8px; resize: vertical; }
+#template { min-height: 320px; }
+#data { min-height: 140px; }
+#status { margin: 0; min-height: 1.5em; font-size: 13px; }
+#status.error { color: #a3140f; font-weight: 600; }
+iframe { width: 100%; flex: 1; min-height: 560px; border: 1px solid #c9c9ce; border-radius: 8px; background: #fff; }
+textarea:focus-visible, iframe:focus-visible { outline: 3px solid #0a66c2; outline-offset: 2px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
