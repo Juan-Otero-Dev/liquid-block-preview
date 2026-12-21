@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Liquid Block Preview</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="src/style.css">
 <script type="module" src="src/app.js"></script>
 </head>
@@ -23,7 +24,27 @@
   </section>
   <section aria-labelledby="preview-heading">
     <h2 id="preview-heading">Preview</h2>
-    <iframe id="preview" title="Rendered section" sandbox=""></iframe>
+    <div class="toolbar">
+      <div role="group" aria-label="Preview width">
+        <button type="button" data-width="375" aria-pressed="false">Phone</button>
+        <button type="button" data-width="768" aria-pressed="false">Tablet</button>
+        <button type="button" data-width="" aria-pressed="true">Full</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="spacing"> Show spacing</label>
+    </div>
+    <div class="stage">
+      <div class="corner" aria-hidden="true"></div>
+      <div class="ruler top" id="ruler-top" aria-hidden="true"></div>
+      <div class="ruler left" id="ruler-left" aria-hidden="true"></div>
+      <div class="frame" id="frame">
+        <!-- allow-same-origin lets this page measure the preview; without allow-scripts nothing inside it can run -->
+        <iframe id="preview" title="Rendered section" sandbox="allow-same-origin"></iframe>
+        <div id="overlay" hidden>
+          <div class="box margin"></div><div class="box padding"></div><div class="box content"></div>
+        </div>
+      </div>
+    </div>
+    <p id="measure" aria-live="polite"></p>
   </section>
 </main>
 </body>
