@@ -16,11 +16,15 @@
 <main>
   <section aria-labelledby="code-heading">
     <h2 id="code-heading">Section</h2>
+    <label for="sample">Start from a sample</label>
+    <select id="sample"></select>
     <label for="template">Liquid and HTML</label>
     <textarea id="template" spellcheck="false"></textarea>
     <label for="data">Sample data (JSON)</label>
     <textarea id="data" spellcheck="false"></textarea>
     <p id="status" role="status"></p>
+    <h3 id="checks-heading">Accessibility</h3>
+    <ul id="problems" aria-labelledby="checks-heading" aria-live="polite"></ul>
   </section>
   <section aria-labelledby="preview-heading">
     <h2 id="preview-heading">Preview</h2>
