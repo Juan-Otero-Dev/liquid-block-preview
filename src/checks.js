@@ -1,5 +1,5 @@
 // Accessibility checks on the rendered section. The page turns each element into a plain record
-// ({ tag, attrs, text, labelled }) first, so these rules never touch the DOM and the tests stay simple.
+// ({ tag, attrs, text, labelled, line }) first, so these rules never touch the DOM and the tests stay simple.
 
 const NAMED_BY_VALUE = new Set(['submit', 'reset', 'button', 'image']);
 
@@ -35,14 +35,14 @@ const RULES = [
 export function findProblems(nodes) {
   const problems = [];
   for (const node of nodes) {
-    for (const rule of RULES) if (rule.test(node)) problems.push(rule.message(node));
+    for (const rule of RULES) if (rule.test(node)) problems.push({ message: rule.message(node), line: node.line });
   }
   // headings should step down one level at a time: h2 then h3, never h2 then h4
   let last = 0;
   for (const node of nodes) {
     const level = /^h([1-6])$/.exec(node.tag)?.[1];
     if (!level) continue;
-    if (last && Number(level) > last + 1) problems.push(`Heading h${level} comes after h${last}; a level is skipped.`);
+    if (last && Number(level) > last + 1) problems.push({ message: `Heading h${level} comes after h${last}; a level is skipped.`, line: node.line });
     last = Number(level);
   }
   return problems;

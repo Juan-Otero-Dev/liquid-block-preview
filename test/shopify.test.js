@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { render } from '../src/shopify.js';
 import { firstChoice, splitSchema } from '../src/schema.js';
 import { STORE } from '../src/store.js';
+import { SAMPLES } from '../src/samples.js';
 
 // the line marks have their own tests, so leave them out here
 const show = (template, store = STORE) => render(template, store, firstChoice(splitSchema(template).schema)).replace(/ data-line="\d+"/g, '').replace(/^<div id="shopify-section-preview" class="shopify-section">|<\/div>$/g, '');
@@ -56,4 +57,12 @@ test('mistakes say what went wrong and where', () => {
 test('a template only sees its data, and cannot loop forever', () => {
   assert.equal(show('[{{ constructor }}{{ product.__proto__ }}{{ product.constructor }}]'), '[]');
   assert.throws(() => show('{% for i in (1..99999999) %}{% for j in (1..99999999) %}x{% endfor %}{% endfor %}'), /limit/i);
+});
+
+test('every sample renders with nothing left unfilled', () => {
+  for (const [key, { template }] of Object.values(SAMPLES).flatMap(Object.entries)) {
+    const html = show(template);
+    assert.doesNotMatch(html, /\{\{|\{%|undefined|\[object/, key);
+    assert.match(html, /<h[12]>[^<]+<\/h[12]>/, key);
+  }
 });

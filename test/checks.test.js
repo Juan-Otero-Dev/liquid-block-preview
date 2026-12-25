@@ -20,7 +20,7 @@ test('buttons and links need a name', () => {
 });
 
 test('vague link text is flagged', () => {
-  assert.match(findProblems([node('a', { href: '/' }, 'Click here')])[0], /does not say where it goes/);
+  assert.match(findProblems([node('a', { href: '/' }, 'Click here')])[0].message, /does not say where it goes/);
 });
 
 test('form fields need a label, hidden ones do not', () => {
@@ -32,7 +32,7 @@ test('form fields need a label, hidden ones do not', () => {
 
 test('input buttons are named by their value, so they need no label', () => {
   assert.equal(findProblems([node('input', { type: 'submit', value: 'Sign up' })]).length, 0);
-  assert.match(findProblems([node('input', { type: 'email' })])[0], /A form field \(input\) has no label/);
+  assert.match(findProblems([node('input', { type: 'email' })])[0].message, /A form field \(input\) has no label/);
 });
 
 test('a link around an image with alt text has a name', () => {
@@ -40,5 +40,5 @@ test('a link around an image with alt text has a name', () => {
 });
 
 test('a skipped heading level is flagged once', () => {
-  assert.deepEqual(findProblems([node('h2', {}, 'A'), node('h4', {}, 'B'), node('h3', {}, 'C')]), ['Heading h4 comes after h2; a level is skipped.']);
+  assert.deepEqual(findProblems([node('h2', {}, 'A'), node('h4', {}, 'B'), node('h3', {}, 'C')]).map((p) => p.message), ['Heading h4 comes after h2; a level is skipped.']);
 });
